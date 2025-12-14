@@ -25,6 +25,17 @@
             "cwd": "${workspaceFolder}/build",
             "preLaunchTask": "GCC: Build Release",
             "initCommands": ["settings set target.disable-aslr false"]
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Run tests",
+            "program": "${workspaceFolder}/build/unit_tests",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "GCC: Build Debug",
+            "initCommands": ["settings set target.disable-aslr false"]
         }
+
     ]
 }

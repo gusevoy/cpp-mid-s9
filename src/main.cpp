@@ -27,7 +27,19 @@ private:
 
 class WaitForFPS {
 public:
+    WaitForFPS(FrameClock& frame_clock, uint32_t fps)
+        : frame_clock_(frame_clock), frame_time_(1s / std::max(1u, fps)) {}
 
+    void operator()() noexcept {
+        if (auto elapsed = frame_clock_.GetFrameTime(); elapsed < frame_time_) {
+            std::this_thread::sleep_for(frame_time_ - elapsed);
+        }
+        frame_clock_.Reset();
+    }
+
+private:
+    FrameClock& frame_clock_;
+    std::chrono::milliseconds frame_time_;
 };
 
 class MandelbrotApp {
@@ -76,7 +88,7 @@ int main() {
     try {
         MandelbrotApp app;
         app.Run();
-    } catch (const std::exception &e) {
+    } catch (const std::exception& e) {
         std::println("Error: {}", e.what());
         return 1;
     }
