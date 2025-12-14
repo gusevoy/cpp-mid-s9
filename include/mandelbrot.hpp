@@ -1,6 +1,25 @@
 #pragma once
 
+#include <any>
+#include <memory>
+
 #include "mandelbrot_renderer.hpp"
+#include "stdexec/__detail/__let.hpp"
+#include "types.hpp"
+
+template <std::invocable F>
+struct OpStateConnector {
+    F f_;
+
+    static_assert(std::is_nothrow_move_constructible_v<F>, "Function object must have nothrowable move ctor");
+    explicit OpStateConnector(F f) noexcept : f_((F&&)f) {}
+
+    operator std::invoke_result_t<F>() && { return ((F&&)f_)(); }
+};
+
+template <size_t ThreadPoolSize, typename RenderResult>
+using RenderAsyncSender = decltype(std::declval<MandelbrotRenderer>().template RenderAsync<ThreadPoolSize>(
+    std::declval<mandelbrot::ViewPort>(), std::declval<RenderSettings>()));
 
 class CalculateMandelbrotAsyncSender {
 public:
@@ -23,17 +42,16 @@ public:
 
     private:
         void exec() {
-            if (state_.need_rerender) {
-                state_.need_rerender = false;
-
-                auto scheduler = stdexec::get_scheduler(stdexec::get_env(receiver_));
-                auto sender = renderer_.template RenderAsync<THREAD_POOL_SIZE>(state_.viewport, render_settings_) |
-                              stdexec::continues_on(scheduler);
-                auto op = stdexec::connect(std::move(sender), std::move(receiver_));
-                stdexec::start(op);
-            } else {
+            if (!state_.need_rerender) {
                 stdexec::set_value(std::move(receiver_), RenderResult{});
+                return;
             }
+            state_.need_rerender = false;
+            auto scheduler = stdexec::get_scheduler(stdexec::get_env(receiver_));
+            auto sender = renderer_.template RenderAsync<THREAD_POOL_SIZE>(state_.viewport, render_settings_) |
+                          stdexec::continues_on(scheduler);
+            auto op = stdexec::connect(std::move(sender), std::move(receiver_));
+            stdexec::start(op);
         }
     };
 
@@ -52,8 +70,10 @@ public:
 
     template <typename Receiver>
     auto connect(Receiver&& receiver) {
-        return OperationState<std::decay_t<Receiver>>{std::forward<Receiver>(receiver), state_, render_settings_,
-                                                      renderer_};
+        return OperationState<std::decay_t<Receiver>>{.receiver_ = std::forward<Receiver>(receiver),
+                                                      .state_ = state_,
+                                                      .render_settings_ = render_settings_,
+                                                      .renderer_ = renderer_};
     }
 
 private:

@@ -35,7 +35,7 @@ public:
             if (!render_result_.color_data.empty()) {
                 for (const auto& [row_index, row_data] : std::views::enumerate(render_result_.color_data)) {
                     for (const auto& [col_index, color] : std::views::enumerate(row_data)) {
-                        image_.setPixel(row_index, col_index, sf::Color{color.r, color.g, color.b});
+                        image_.setPixel(col_index, row_index, sf::Color{color.r, color.g, color.b});
                     }
                 }
                 texture_.update(image_);

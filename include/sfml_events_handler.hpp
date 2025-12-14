@@ -94,8 +94,11 @@ public:
             const double new_width = state_.viewport.width() * zoom_factor;
             const double new_height = state_.viewport.height() * zoom_factor;
 
-            state_.viewport.x_min = target_x - (pixel_x / render_settings_.width) * new_width;
-            state_.viewport.y_min = target_y - (pixel_y / render_settings_.height) * new_height;
+            const double new_x_min = target_x - new_width * 0.5;
+            const double new_y_min = target_y - new_height * 0.5;
+
+            state_.viewport.x_min = new_x_min;
+            state_.viewport.y_min = new_y_min;
             state_.viewport.x_max = state_.viewport.x_min + new_width;
             state_.viewport.y_max = state_.viewport.y_min + new_height;
             state_.need_rerender = true;
