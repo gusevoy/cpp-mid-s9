@@ -49,7 +49,6 @@ public:
     };
 
     using sender_concept = stdexec::sender_t;
-
     // clang-format off
     using completion_signatures = stdexec::completion_signatures<
             stdexec::set_value_t(),
@@ -71,7 +70,7 @@ public:
           render_settings_{render_settings} {}
 
     template <typename Receiver>
-    auto connect(Receiver&& receiver) const {
+    auto connect(Receiver&& receiver) {
         return OperationState<std::decay_t<Receiver>>{std::forward<Receiver>(receiver),
                                                       std::move(render_result_),
                                                       image_,
